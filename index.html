@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XBURGER GAME</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101010;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+}
+header{padding:25px 10px}
+.logo{font-size:34px;font-weight:900;color:#ff3030}
+.sub{color:#999;font-size:12px}
+.score{
+ background:#202020;border:1px solid #393939;
+ border-radius:18px;padding:20px;margin:12px;
+}
+#coins{font-size:36px;color:#ff3838;font-weight:bold}
+.tabs{display:flex;gap:8px;padding:10px}
+button{
+ background:#252525;color:white;border:1px solid #444;
+ padding:14px;border-radius:12px;font-size:15px;
+ cursor:pointer;
+}
+.tabs button{flex:1}
+button.active,.mainbtn{
+ background:#e52626;border:none;color:white;
+}
+.page{display:none;padding:15px}
+.page.show{display:block}
+.mainbtn{width:85%;padding:20px;font-size:19px;
+ font-weight:bold;margin:20px auto}
+#tap{font-size:65px;display:block;margin:25px auto}
+#timer{font-size:40px;color:#ff3939}
+.card{
+ background:#202020;border-radius:16px;
+ padding:20px;margin:12px 0;
+}
+.small{color:#aaa;font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">XBURGER</div>
+ <div class="sub">YOUR GAME. YOUR RULES.</div>
+</header>
+
+<div class="score">
+ <div class="small">امتیاز و سکه‌های تو</div>
+ <div id="coins">0</div>
+ <div class="small">XBURGER COINS</div>
+</div>
+
+<div class="tabs">
+ <button class="active" onclick="showPage('home',this)">خانه</button>
+ <button onclick="showPage('speed',this)">سرعت</button>
+ <button onclick="showPage('brain',this)">معما</button>
+ <button onclick="showPage('rank',this)">رکورد</button>
+</div>
+
+<section id="home" class="page show">
+ <div class="card">
+  <h2>🍔 TAP CHALLENGE</h2>
+  <p>روی برگر بزن و سکه جمع کن!</p>
+  <button id="tap" onclick="earn()">🍔</button>
+  <div class="small">هر ضربه = یک سکه</div>
+ </div>
+</section>
+
+<section id="speed" class="page">
+ <div class="card">
+  <h2>⚡ SPEED CHALLENGE</h2>
+  <p>وقتی دکمه سبز شد سریع لمسش کن!</p>
+  <div id="timer">آماده‌ای؟</div>
+  <button class="mainbtn" id="speedBtn"
+   onclick="speedGame()">شروع بازی</button>
+  <p id="speedResult" class="small"></p>
+ </div>
+</section>
+
+<section id="brain" class="page">
+ <div class="card">
+  <h2>🧠 BRAIN CHALLENGE</h2>
+  <p id="question">۲ + ۳ چند می‌شود؟</p>
+  <div id="answers"></div>
+  <p id="brainResult"></p>
+</div>
+</section>
+
+<section id="rank" class="page">
+ <div class="card">
+  <h2>🏆 رکورد تو</h2>
+  <h1 id="record">0</h1>
+  <p class="small">بیشترین امتیاز ثبت شده روی این دستگاه</p>
+ </div>
+ <div class="card">
+  <h3>👤 بازیکن</h3>
+  <p id="username">XBURGER PLAYER</p>
+ </div>
+</section>
+
+<script>
+const tg=window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+let coins=Number(localStorage.getItem('xb_coins')||0);
+let record=Number(localStorage.getItem('xb_record')||0);
+
+function update(){
+ document.getElementById('coins').innerText=coins;
+ document.getElementById('record').innerText=record;
+ localStorage.setItem('xb_coins',coins);
+ localStorage.setItem('xb_record',record);
+}
+
+function earn(){
+ coins++;
+ if(coins>record)record=coins;
+ update();
+ if(tg.HapticFeedback)tg.HapticFeedback.impactOccurred('light');
+}
+
+function showPage(id,btn){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+ document.getElementById(id).classList.add('show');
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+ btn.classList.add('active');
+}
+
+let waiting=false,startTime=0,timeout;
+
+function speedGame(){
+ let btn=document.getElementById('speedBtn');
+ let result=document.getElementById('speedResult');
+ if(waiting){
+  let reaction=Date.now()-startTime;
+  waiting=false;
+  clearTimeout(timeout);
+  btn.innerText='دوباره بازی کن';
+  document.getElementById('timer').innerText=reaction+' ms';
+  result.innerText='آفرین! ۱۰ سکه گرفتی!';
+  coins+=10;
+  update();
+  return;
+ }
+ if(btn.dataset.running==='yes'){
+  clearTimeout(timeout);
+  btn.dataset.running='';
+  btn.innerText='شروع دوباره';
+  result.innerText='زود زدی! دوباره امتحان کن.';
+  return;
+ }
+ btn.dataset.running='yes';
+ btn.innerText='صبر کن...';
+ result.innerText='هنوز لمس نکن!';
+ let delay=1500+Math.random()*3000;
+ timeout=setTimeout(()=>{
+  waiting=true;
+  btn.dataset.running='';
+  btn.innerText='الان بزن!';
+  btn.style.background='#16a34a';
+  startTime=Date.now();
+ },delay);
+}
+
+document.getElementById('speedBtn').addEventListener('click',()=>{
+ if(!waiting){
+  document.getElementById('speedBtn').style.background='#e52626';
+ }
+});
+
+let questions=[
+ {q:'۲ + ۳ چند می‌شود؟',a:['۴','۵','۶'],correct:1},
+ {q:'پایتخت آلمان کجاست؟',a:['برلین','پاریس','رم'],correct:0},
+ {q:'۱۰ - ۴ چند می‌شود؟',a:['۵','۶','۷'],correct:1},
+ {q:'کدام سیاره به زمین نزدیک‌تر است؟',a:['زهره','مشتری','زحل'],correct:0}
+];
+let qi=0;
+
+function loadQuestion(){
+ let q=questions[qi];
+ document.getElementById('question').innerText=q.q;
+ document.getElementById('answers').innerHTML='';
+ q.a.forEach((answer,i)=>{
+  let b=document.createElement('button');
+  b.innerText=answer;
+  b.style.margin='5px';
+  b.onclick=()=>{
+   if(i===q.correct){
+    coins+=5;
+    update();
+    document.getElementById('brainResult').innerText='درست گفتی! +۵ سکه 🎉';
+   }else{
+    document.getElementById('brainResult').innerText='اشتباه بود! دوباره تلاش کن.';
+   }
+   qi=(qi+1)%questions.length;
+   setTimeout(loadQuestion,1200);
+  };
+  document.getElementById('answers').appendChild(b);
+ });
+}
+loadQuestion();
+
+let user=tg.initDataUnsafe?.user;
+if(user){
+ document.getElementById('username').innerText=user.first_name;
+}
+
+update();
+</script>
+</body>
+</html>
